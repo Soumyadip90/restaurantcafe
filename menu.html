@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menu — ABC Coffee House</title>
+
+  <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Firebase App & Firestore (Compat SDK v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Tailwind Custom Theme Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            espresso: '#2C1E1A',
+            espressoLight: '#3E2B25',
+            cream: '#FAF6F1',
+            parchment: '#F2EAE1',
+            terracotta: '#C87D4B',
+            terracottaDark: '#A86234',
+            goldAccent: '#D4A359',
+            slateRiver: '#3B4D5E',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAF6F1;
+      color: #2C1E1A;
+    }
+    input, select, textarea {
+      font-size: 16px;
+    }
+    @media (min-width: 640px) {
+      input, select, textarea {
+        font-size: 0.875rem;
+      }
+    }
+    h1, h2, h3, .font-serif {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-cream text-espresso antialiased selection:bg-terracotta/30 selection:text-espresso min-h-screen flex flex-col">
+
+  <!-- Dynamic Announcement Banner -->
+  <div id="menu-announcement-bar" class="hidden bg-terracotta text-white text-center py-2 px-4 text-xs sm:text-sm font-semibold">
+    <i class="fa-solid fa-bullhorn mr-2"></i><span id="menu-announcement-text"></span>
+  </div>
+
+  <!-- Sticky Navbar -->
+  <header class="sticky top-0 z-40 bg-cream/95 backdrop-blur-md border-b border-espresso/10 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20">
+        <a href="index.html" class="flex items-center gap-3 group">
+          <div class="w-10 h-10 rounded-xl bg-espresso text-cream flex items-center justify-center shadow-md group-hover:bg-terracotta transition-colors">
+            <i class="fa-solid fa-mug-hot text-lg"></i>
+          </div>
+          <div>
+            <span class="font-serif font-bold text-lg sm:text-xl tracking-tight text-espresso block leading-none">ABC Coffee House</span>
+            <span class="text-[11px] uppercase tracking-widest text-terracotta font-semibold">Live Cafe Menu</span>
+          </div>
+        </a>
+
+        <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-espresso/80">
+          <a href="index.html" class="hover:text-terracotta transition-colors">Overview</a>
+          <a href="menu.html" class="text-terracotta font-semibold transition-colors">Menu</a>
+          <a href="index.html#about" class="hover:text-terracotta transition-colors">About Us</a>
+          <a href="index.html#reserve" class="hover:text-terracotta transition-colors">Reserve Table</a>
+        </nav>
+
+        <div class="flex items-center lg:hidden">
+          <button id="mobile-menu-btn" type="button" aria-label="Toggle Menu" class="p-2 rounded-xl border border-espresso/15 text-espresso hover:bg-parchment">
+            <i class="fa-solid fa-bars text-base"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden lg:hidden bg-cream border-t border-espresso/10 px-4 pt-2 pb-4 space-y-1.5 shadow-lg">
+      <a href="index.html" class="block px-4 py-3 rounded-xl text-base font-medium hover:bg-parchment">Overview</a>
+      <a href="menu.html" class="block px-4 py-3 rounded-xl text-base font-semibold text-terracotta bg-parchment/60">Menu</a>
+      <a href="index.html#about" class="block px-4 py-3 rounded-xl text-base font-medium hover:bg-parchment">About Us</a>
+      <a href="index.html#reserve" class="block px-4 py-3 rounded-xl text-base font-medium hover:bg-parchment">Reserve Table</a>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="bg-espresso text-cream py-8 sm:py-12 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-widest text-goldAccent">Freshly Prepared</span>
+        <h1 class="font-serif text-3xl sm:text-4xl font-bold mt-1">Our Cafe Menu</h1>
+        <p id="menu-timing-text" class="text-xs sm:text-sm text-cream/75 mt-1">Open Daily · 11:00 AM – 11:00 PM</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="menu-status-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold border bg-emerald-500/20 border-emerald-400/50 text-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Open Now
+        </span>
+        <a href="index.html#reserve" class="px-4 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-semibold transition-colors">
+          <i class="fa-regular fa-calendar-check mr-1.5"></i> Reserve a Table
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search & Filters -->
+  <section class="sticky top-16 sm:top-20 z-30 bg-cream/95 backdrop-blur-md border-b border-espresso/10 py-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-espresso/40 text-xs"></i>
+          <input id="menu-search-input" type="text" placeholder="Search coffee, kebabs, pizzas, desserts..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+        </div>
+        <div class="grid grid-cols-3 sm:inline-flex rounded-xl bg-white p-1 border border-espresso/15 shrink-0">
+          <button type="button" data-diet="all" class="menu-diet-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-espresso text-cream">All</button>
+          <button type="button" data-diet="veg" class="menu-diet-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-espresso/75">Veg</button>
+          <button type="button" data-diet="non-veg" class="menu-diet-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-espresso/75">Non-Veg</button>
+        </div>
+      </div>
+      <div id="menu-category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </div>
+  </section>
+
+  <!-- Menu Grid (Browse Only, No Cart) -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 w-full flex-1">
+    <div id="menu-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+    <div id="menu-empty" class="hidden text-center py-14 bg-white rounded-3xl border border-espresso/10">
+      <p class="font-serif text-lg font-bold text-espresso">No dishes match your filter</p>
+      <p class="text-xs text-espresso/60 mt-1">Try clearing your search or selecting another category.</p>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto bg-espresso text-cream/75 border-t border-white/10 py-8 px-4 text-center text-xs">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p class="font-serif text-cream font-semibold text-sm">ABC Coffee House</p>
+      <p>ABC Rd, Kolkata, WB · 1234567891</p>
+      <p>© 2026 ABC Coffee House</p>
+    </div>
+  </footer>
+
+  <!-- ========================================================================= -->
+  <!-- FIRESTORE MENU JAVASCRIPT                                                 -->
+  <!-- ========================================================================= -->
+  <script>
+    // ==================== FIREBASE CONFIGURATION ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDhL9vG0uwELhkjuQKC8WQmyjyIEOSj5qY",
+      authDomain: "bakerycake-22720.firebaseapp.com",
+      projectId: "bakerycake-22720",
+      storageBucket: "bakerycake-22720.firebasestorage.app",
+      messagingSenderId: "395559543767",
+      appId: "1:395559543767:web:f01f43e1bb1ca702cee192"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const CATEGORIES = [
+      "All",
+      "Popular",
+      "Coffee & Beverages",
+      "Starters & Kebabs",
+      "Continental & Mains",
+      "Pizzas & Sandwiches",
+      "Desserts",
+    ];
+
+    const DEFAULT_TIMINGS = {
+      openTime: "11:00",
+      closeTime: "23:00",
+      openDays: "Open Daily",
+      override: "auto",
+      announcement: "",
+    };
+
+    const DEFAULT_MENU = [
+      { id: 1, name: "Cappuccino", category: "Coffee & Beverages", price: 140, veg: true, popular: true, available: true, desc: "Rich freshly brewed espresso topped with velvety steamed milk foam." },
+      { id: 2, name: "ABC Special Cold Coffee", category: "Coffee & Beverages", price: 180, veg: true, popular: true, available: true, desc: "Our signature thick, creamy cold coffee topped with ice cream & choco drizzle." },
+      { id: 3, name: "ABC Special Brownie Hazelnut Milk Shake", category: "Coffee & Beverages", price: 220, veg: true, popular: true, available: true, desc: "Decadent roasted hazelnut shake blended with fudgy chocolate brownie." },
+      { id: 4, name: "Fresh Lime Soda", category: "Coffee & Beverages", price: 110, veg: true, popular: true, available: true, desc: "Crisp sparkling fresh lime cooler served sweet, salted, or mixed." },
+      { id: 5, name: "Watermelon Mojito", category: "Coffee & Beverages", price: 150, veg: true, popular: false, available: true, desc: "Refreshing crushed watermelon, fresh mint leaves, lime, and chilled soda." },
+      { id: 6, name: "Classic Cold Coffee", category: "Coffee & Beverages", price: 150, veg: true, popular: false, available: true, desc: "Smooth, chilled espresso blended with creamy milk and light froth." },
+      { id: 7, name: "Chicken Ala Kiev", category: "Continental & Mains", price: 340, veg: false, popular: true, available: true, desc: "Golden crispy chicken breast stuffed with herbed garlic butter, served with sides." },
+      { id: 8, name: "Fish Finger", category: "Starters & Kebabs", price: 290, veg: false, popular: true, available: true, desc: "Crunchy crumb-fried Kolkata bhetki strips paired with homemade tartar sauce." },
+      { id: 9, name: "Junglee Kebab", category: "Starters & Kebabs", price: 330, veg: false, popular: true, available: true, desc: "Char-grilled smoky chicken kebabs marinated in bold rustic spices & herbs." },
+      { id: 10, name: "Konjee Crispy Chicken", category: "Starters & Kebabs", price: 310, veg: false, popular: false, available: true, desc: "Crispy shredded chicken tossed in sweet, tangy, and mildly spicy Asian glaze." },
+      { id: 11, name: "Golden Fried Prawns", category: "Starters & Kebabs", price: 360, veg: false, popular: false, available: true, desc: "Juicy jumbo prawns coated in light golden batter, served with sweet chili dip." },
+      { id: 12, name: "Tandoori Prawn", category: "Starters & Kebabs", price: 390, veg: false, popular: false, available: true, desc: "Succulent prawns marinated in spiced hung curd and roasted in the clay tandoor." },
+      { id: 13, name: "Cheese Chilly Toast", category: "Starters & Kebabs", price: 180, veg: true, popular: false, available: true, desc: "Crisp toasted bread topped with melted mozzarella, cheddar, and green chilies." },
+      { id: 14, name: "Chicken Stroganoff", category: "Continental & Mains", price: 360, veg: false, popular: false, available: true, desc: "Tender chicken strips simmered in creamy mushroom-herb sauce over herbed rice." },
+      { id: 15, name: "Teriyaki Chicken", category: "Continental & Mains", price: 350, veg: false, popular: false, available: true, desc: "Glazed pan-seared chicken finished with toasted sesame and savory teriyaki sauce." },
+      { id: 16, name: "Double Cheese Burst Veg Pizza", category: "Pizzas & Sandwiches", price: 330, veg: true, popular: false, available: true, desc: "Stone-baked crust loaded with molten cheese burst, bell peppers, olives, and corn." },
+      { id: 17, name: "Chicken Tikka Pizza", category: "Pizzas & Sandwiches", price: 360, veg: false, popular: false, available: true, desc: "Smoky tandoori chicken tikka chunks, red onions, and gooey mozzarella." },
+      { id: 18, name: "Chicken Sandwich", category: "Pizzas & Sandwiches", price: 210, veg: false, popular: false, available: true, desc: "Classic grilled sandwich filled with creamy spiced pulled chicken and crisp lettuce." },
+      { id: 19, name: "Chicken Cheese Sandwich", category: "Pizzas & Sandwiches", price: 240, veg: false, popular: false, available: true, desc: "Loaded grilled chicken sandwich oozing with melted cheddar and mozzarella." },
+      { id: 20, name: "Brownie Sizzler", category: "Desserts", price: 240, veg: true, popular: true, available: true, desc: "Warm walnut chocolate brownie on a sizzling platter with vanilla ice cream & hot fudge." },
+    ];
+
+    let state = {
+      timings: { ...DEFAULT_TIMINGS },
+      menu: JSON.parse(JSON.stringify(DEFAULT_MENU)),
+      category: "All",
+      diet: "all",
+      search: "",
+    };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatTime12h(time24) {
+      if (!time24 || !time24.includes(":")) return time24 || "";
+      const [h, m] = time24.split(":").map(Number);
+      const suffix = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+    }
+
+    function isShopCurrentlyOpen() {
+      const t = state.timings || DEFAULT_TIMINGS;
+      if (t.override === "open") return true;
+      if (t.override === "closed") return false;
+      const now = new Date();
+      const currentMins = now.getHours() * 60 + now.getMinutes();
+      const [openH, openM] = (t.openTime || "11:00").split(":").map(Number);
+      const [closeH, closeM] = (t.closeTime || "23:00").split(":").map(Number);
+      const openTotal = openH * 60 + openM;
+      const closeTotal = closeH * 60 + closeM;
+      return closeTotal >= openTotal
+        ? currentMins >= openTotal && currentMins < closeTotal
+        : currentMins >= openTotal || currentMins < closeTotal;
+    }
+
+    function dietBadgeHtml(isVeg) {
+      return isVeg
+        ? '<span title="Vegetarian" class="inline-flex items-center justify-center w-4 h-4 rounded-sm border border-emerald-600 shrink-0"><span class="w-2 h-2 rounded-full bg-emerald-600"></span></span>'
+        : '<span title="Non-Vegetarian" class="inline-flex items-center justify-center w-4 h-4 rounded-sm border border-red-600 shrink-0"><span class="w-2 h-2 rounded-full bg-red-600"></span></span>';
+    }
+
+    function renderTimings() {
+      const t = state.timings || DEFAULT_TIMINGS;
+      const isOpen = isShopCurrentlyOpen();
+      const openFmt = formatTime12h(t.openTime);
+      const closeFmt = formatTime12h(t.closeTime);
+
+      document.getElementById("menu-timing-text").textContent = `${t.openDays || "Open Daily"} · ${openFmt} – ${closeFmt}`;
+
+      const badge = document.getElementById("menu-status-badge");
+      if (isOpen) {
+        badge.className = "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold border bg-emerald-500/20 border-emerald-400/50 text-emerald-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Open Now · Closes ${closeFmt}`;
+      } else {
+        badge.className = "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold border bg-red-500/20 border-red-400/50 text-red-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-400"></span> Closed Now · Opens ${openFmt}`;
+      }
+
+      const bar = document.getElementById("menu-announcement-bar");
+      const barText = document.getElementById("menu-announcement-text");
+      const hasAnn = Boolean(t.announcement && t.announcement.trim());
+      bar.classList.toggle("hidden", !hasAnn);
+      barText.textContent = t.announcement || "";
+    }
+
+    function setCategory(cat) {
+      state.category = cat;
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const pillsEl = document.getElementById("menu-category-pills");
+      pillsEl.innerHTML = CATEGORIES.map((cat) => {
+        const active = state.category === cat;
+        return `<button type="button" onclick="setCategory('${escapeHtml(cat)}')" class="whitespace-nowrap px-4 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+          active
+            ? "bg-terracotta text-white shadow-sm"
+            : "bg-white text-espresso/75 border border-espresso/10 hover:bg-parchment"
+        }">${escapeHtml(cat)}</button>`;
+      }).join("");
+
+      const q = (state.search || "").trim().toLowerCase();
+      const filtered = state.menu.filter((item) => {
+        const matchCat =
+          state.category === "All" ||
+          (state.category === "Popular" && item.popular) ||
+          item.category === state.category;
+        const matchDiet =
+          state.diet === "all" ||
+          (state.diet === "veg" && item.veg) ||
+          (state.diet === "non-veg" && !item.veg);
+        const matchSearch =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          (item.desc && item.desc.toLowerCase().includes(q)) ||
+          item.category.toLowerCase().includes(q);
+        return matchCat && matchDiet && matchSearch;
+      });
+
+      const grid = document.getElementById("menu-grid");
+      const empty = document.getElementById("menu-empty");
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      grid.innerHTML = filtered
+        .map((item) => {
+          const isOut = item.available === false;
+          return `
+            <div class="bg-white rounded-2xl p-5 border border-espresso/10 shadow-sm flex flex-col justify-between gap-3 ${isOut ? "opacity-60" : ""}">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    ${dietBadgeHtml(item.veg)}
+                    <span class="text-[11px] font-semibold text-espresso/55">${escapeHtml(item.category)}</span>
+                  </div>
+                  ${item.popular ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">★ Popular</span>' : ""}
+                </div>
+                <h2 class="font-serif text-lg font-bold text-espresso leading-snug">${escapeHtml(item.name)}</h2>
+                <p class="text-xs text-espresso/65 leading-relaxed">${escapeHtml(item.desc || "")}</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-espresso/10">
+                <span class="font-serif text-xl font-bold text-terracotta">₹${item.price}</span>
+                ${
+                  isOut
+                    ? '<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">Sold Out</span>'
+                    : '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">Available</span>'
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const mobileBtn = document.getElementById("mobile-menu-btn");
+      const mobileMenu = document.getElementById("mobile-menu");
+      if (mobileBtn && mobileMenu) {
+        mobileBtn.addEventListener("click", () => mobileMenu.classList.toggle("hidden"));
+      }
+
+      document.getElementById("menu-search-input").addEventListener("input", (e) => {
+        state.search = e.target.value;
+        renderMenu();
+      });
+
+      document.querySelectorAll(".menu-diet-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.diet = btn.dataset.diet;
+          document.querySelectorAll(".menu-diet-btn").forEach((b) => {
+            const active = b.dataset.diet === state.diet;
+            b.className = active
+              ? "menu-diet-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-espresso text-cream"
+              : "menu-diet-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-espresso/75";
+          });
+          renderMenu();
+        });
+      });
+
+      renderTimings();
+      renderMenu();
+
+      // Real-time Firestore listeners
+      db.collection("settings").doc("timings").onSnapshot((doc) => {
+        state.timings = doc.exists ? { ...DEFAULT_TIMINGS, ...doc.data() } : { ...DEFAULT_TIMINGS };
+        renderTimings();
+      });
+
+      db.collection("settings").doc("menu").onSnapshot((doc) => {
+        state.menu = doc.exists && Array.isArray(doc.data().items)
+          ? doc.data().items
+          : JSON.parse(JSON.stringify(DEFAULT_MENU));
+        renderMenu();
+      });
+
+      setInterval(renderTimings, 60000);
+    });
+  </script>
+</body>
+</html>

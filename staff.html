@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Portal — ABC Coffee House</title>
+
+  <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Firebase App & Firestore (Compat SDK v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Tailwind Custom Theme Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            espresso: '#2C1E1A',
+            espressoLight: '#3E2B25',
+            cream: '#FAF6F1',
+            parchment: '#F2EAE1',
+            terracotta: '#C87D4B',
+            terracottaDark: '#A86234',
+            goldAccent: '#D4A359',
+            slateRiver: '#3B4D5E',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    input, select, textarea {
+      font-size: 16px;
+    }
+    @media (min-width: 640px) {
+      input, select, textarea {
+        font-size: 0.875rem;
+      }
+    }
+    h1, h2, h3, .font-serif {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-terracotta/30 selection:text-espresso">
+
+  <!-- VIEW 1: STAFF & KITCHEN CHEF LOGIN SCREEN -->
+  <div id="view-staff-login" class="min-h-screen bg-espresso flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-terracotta text-white flex items-center justify-center shadow-md">
+          <i class="fa-solid fa-user-tie text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-serif text-xl font-bold text-espresso leading-tight">ABC Staff Portal</h1>
+          <p class="text-xs text-slate-500">Live Table Orders &amp; Kitchen Queue</p>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-600 bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1">
+        <p class="font-bold text-amber-900"><i class="fa-solid fa-id-badge mr-1"></i> Demo Staff &amp; Chef Logins (or add in Admin):</p>
+        <p class="font-mono text-[11px]">ID: <strong>STF01</strong> · Pass: <strong>1234</strong> (Mukul Roy - Captain)</p>
+        <p class="font-mono text-[11px]">ID: <strong>STF02</strong> · Pass: <strong>1234</strong> (Priya Sen - Waiter)</p>
+        <p class="font-mono text-[11px] text-terracottaDark">ID: <strong>CHF01</strong> · Pass: <strong>1234</strong> (Chef Bikram - Kitchen Chef)</p>
+      </div>
+
+      <form id="staff-login-form" class="space-y-4">
+        <div>
+          <label for="staff-login-id" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Staff / Chef ID</label>
+          <input id="staff-login-id" type="text" required placeholder="e.g., STF01 or CHF01" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-terracotta" />
+        </div>
+        <div>
+          <label for="staff-login-password" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Password</label>
+          <input id="staff-login-password" type="password" required placeholder="Enter your password" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+          <p id="staff-login-error" class="hidden text-xs text-red-600 font-semibold mt-1.5">Invalid Staff ID or Password.</p>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-espresso hover:bg-terracotta text-cream font-semibold text-sm transition-colors shadow-sm">
+          Sign In
+        </button>
+      </form>
+
+      <div class="text-center pt-1">
+        <a href="index.html" class="text-xs font-semibold text-slate-500 hover:text-espresso transition-colors">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Back to ABC Coffee House
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: STAFF & KITCHEN CHEF DASHBOARD -->
+  <div id="view-staff-dashboard" class="hidden min-h-screen bg-slate-100">
+    <header class="bg-espresso text-cream sticky top-0 z-40 shadow-md">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-terracotta text-white flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-bell-concierge"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-serif text-sm sm:text-lg font-bold leading-none truncate">ABC Staff Desk</h1>
+            <p id="staff-header-identity" class="text-[10px] sm:text-[11px] text-goldAccent font-semibold mt-0.5 truncate"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="logoutStaff()" class="px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-lg bg-red-600/90 hover:bg-red-700 text-xs font-semibold transition-colors">
+            <i class="fa-solid fa-right-from-bracket sm:mr-1"></i><span class="hidden sm:inline">Switch / Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
+      <div id="staff-kitchen-alerts" class="hidden space-y-2"></div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm">
+          <p id="staff-kpi-1-label" class="text-[10px] sm:text-[11px] font-bold uppercase text-slate-500">New Unassigned Tables</p>
+          <p id="staff-kpi-new" class="text-xl sm:text-2xl font-bold mt-1 text-red-600">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm">
+          <p id="staff-kpi-2-label" class="text-[10px] sm:text-[11px] font-bold uppercase text-slate-500">My Accepted Tables</p>
+          <p id="staff-kpi-mine" class="text-xl sm:text-2xl font-bold mt-1 text-indigo-600">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm">
+          <p id="staff-kpi-3-label" class="text-[10px] sm:text-[11px] font-bold uppercase text-slate-500">Preparing / Ready</p>
+          <p id="staff-kpi-preparing" class="text-xl sm:text-2xl font-bold mt-1 text-amber-600">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm">
+          <p id="staff-kpi-4-label" class="text-[10px] sm:text-[11px] font-bold uppercase text-slate-500">Pending Reservations</p>
+          <p id="staff-kpi-res" class="text-xl sm:text-2xl font-bold mt-1 text-terracotta">0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:flex gap-2 border-b border-slate-200 pb-3">
+        <button type="button" data-tab="orders" onclick="switchStaffTab('orders')" class="staff-tab-btn inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-espresso text-cream shadow-sm">
+          <i class="fa-solid fa-receipt"></i> <span id="staff-orders-tab-label" class="truncate">Live Orders</span>
+          <span id="staff-tab-orders-count" class="px-2 py-0.5 rounded-full bg-terracotta text-white text-[10px] sm:text-[11px] font-bold">0</span>
+        </button>
+        <button id="staff-res-tab-btn" type="button" data-tab="reservations" onclick="switchStaffTab('reservations')" class="staff-tab-btn inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
+          <i class="fa-regular fa-calendar-check"></i> <span class="truncate">Reservations</span>
+          <span id="staff-tab-res-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] sm:text-[11px] font-bold">0</span>
+        </button>
+      </div>
+
+      <section id="staff-panel-orders" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="staff-orders-heading" class="font-serif text-2xl font-bold text-espresso">Live Table Orders</h2>
+            <p id="staff-orders-subtext" class="text-xs text-slate-500">Accept a table to lock it and send it to the Kitchen Chef. Live preparation updates will appear here automatically.</p>
+          </div>
+        </div>
+        <div id="staff-orders-list" class="grid md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <section id="staff-panel-reservations" class="hidden space-y-4">
+        <div>
+          <h2 class="font-serif text-2xl font-bold text-espresso">Table Reservations</h2>
+          <p class="text-xs text-slate-500">Upcoming customer table bookings synced live from Firestore.</p>
+        </div>
+        <div id="staff-reservations-list" class="grid md:grid-cols-2 gap-4"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden w-[calc(100%-2rem)] sm:w-auto max-w-md text-center px-5 py-3 rounded-xl bg-espresso text-cream text-xs sm:text-sm font-semibold shadow-2xl border border-white/10">
+    <span id="toast-message"></span>
+  </div>
+
+  <script>
+    // ==================== FIREBASE CONFIGURATION ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDhL9vG0uwELhkjuQKC8WQmyjyIEOSj5qY",
+      authDomain: "bakerycake-22720.firebaseapp.com",
+      projectId: "bakerycake-22720",
+      storageBucket: "bakerycake-22720.firebasestorage.app",
+      messagingSenderId: "395559543767",
+      appId: "1:395559543767:web:f01f43e1bb1ca702cee192"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const SESSION_KEYS = {
+      STAFF_SESSION: "abc_v3_staff_session",
+      STAFF_TAB: "abc_v3_staff_tab",
+    };
+
+    const DEFAULT_STAFF = [
+      { id: "STF01", name: "Mukul Roy", password: "1234", role: "Captain" },
+      { id: "STF02", name: "Priya Sen", password: "1234", role: "Waiter" },
+      { id: "CHF01", name: "Chef Bikram", password: "1234", role: "Kitchen Chef" },
+    ];
+
+    let state = {
+      orders: [],
+      reservations: [],
+      staffList: JSON.parse(JSON.stringify(DEFAULT_STAFF)),
+      currentStaff: null,
+      activeTab: "orders",
+    };
+
+    let listenersStarted = false;
+    let lastNotifiedOrderState = {};
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isKitchenChef() {
+      if (!state.currentStaff) return false;
+      return /chef|kitchen/i.test(state.currentStaff.role || "");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-message");
+      if (!el || !msgEl) return;
+      msgEl.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    function startFirestoreListeners() {
+      if (listenersStarted) return;
+      listenersStarted = true;
+
+      db.collection("settings").doc("staff").onSnapshot((doc) => {
+        state.staffList = doc.exists && Array.isArray(doc.data().list)
+          ? doc.data().list
+          : JSON.parse(JSON.stringify(DEFAULT_STAFF));
+
+        const savedId = localStorage.getItem(SESSION_KEYS.STAFF_SESSION);
+        if (savedId && !state.currentStaff) {
+          const matched = state.staffList.find((s) => s.id.toUpperCase() === savedId.toUpperCase());
+          if (matched) {
+            state.currentStaff = matched;
+            document.getElementById("view-staff-login").classList.add("hidden");
+            document.getElementById("view-staff-dashboard").classList.remove("hidden");
+            switchStaffTab(localStorage.getItem(SESSION_KEYS.STAFF_TAB) || "orders");
+            renderStaffDashboard();
+          }
+        }
+      });
+
+      db.collection("orders").orderBy("createdAtMs", "desc").onSnapshot((snap) => {
+        state.orders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+        // Live toast alerts for status transitions
+        if (state.currentStaff) {
+          state.orders.forEach((o) => {
+            const prevStatus = lastNotifiedOrderState[o.id];
+            if (prevStatus && prevStatus !== o.status) {
+              if (!isKitchenChef() && o.acceptedBy && o.acceptedBy.id === state.currentStaff.id) {
+                if (o.status === "Preparing" || o.status === "Preparing Complete") {
+                  const chef = o.preparedBy ? o.preparedBy.name : "Kitchen Chef";
+                  showToast(`Kitchen (${chef}): ${o.tableLabel} is now "${o.status}"!`);
+                }
+              } else if (isKitchenChef() && o.status === "Accepted" && o.acceptedBy) {
+                showToast(`New Kitchen Order: ${o.tableLabel} accepted by ${o.acceptedBy.name}!`);
+              }
+            }
+            lastNotifiedOrderState[o.id] = o.status;
+          });
+          renderStaffDashboard();
+        }
+      }, (err) => console.warn("Orders sync error:", err));
+
+      db.collection("reservations").orderBy("createdAtMs", "desc").onSnapshot((snap) => {
+        state.reservations = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (state.currentStaff) renderStaffDashboard();
+      }, (err) => console.warn("Reservations sync error:", err));
+    }
+
+    function logoutStaff() {
+      state.currentStaff = null;
+      try {
+        localStorage.removeItem(SESSION_KEYS.STAFF_SESSION);
+        localStorage.removeItem(SESSION_KEYS.STAFF_TAB);
+      } catch (e) {}
+      document.getElementById("view-staff-dashboard").classList.add("hidden");
+      document.getElementById("view-staff-login").classList.remove("hidden");
+      document.getElementById("staff-login-id").value = "";
+      document.getElementById("staff-login-password").value = "";
+      document.getElementById("staff-login-error").classList.add("hidden");
+      showToast("Signed out of Staff Portal");
+    }
+
+    function switchStaffTab(tabName) {
+      state.activeTab = tabName;
+      try {
+        localStorage.setItem(SESSION_KEYS.STAFF_TAB, tabName);
+      } catch (e) {}
+      document.getElementById("staff-panel-orders").classList.toggle("hidden", tabName !== "orders");
+      document.getElementById("staff-panel-reservations").classList.toggle("hidden", tabName !== "reservations");
+
+      document.querySelectorAll(".staff-tab-btn").forEach((btn) => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.className = isActive
+          ? "staff-tab-btn inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-espresso text-cream shadow-sm"
+          : "staff-tab-btn inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50";
+      });
+    }
+
+    async function acceptOrder(orderId) {
+      if (!state.currentStaff || isKitchenChef()) return;
+      const orderRef = db.collection("orders").doc(orderId);
+      try {
+        await db.runTransaction(async (tx) => {
+          const doc = await tx.get(orderRef);
+          if (!doc.exists) return;
+          const data = doc.data();
+          if (data.acceptedBy && data.acceptedBy.id !== state.currentStaff.id) {
+            throw new Error(`Already accepted by ${data.acceptedBy.name} (${data.acceptedBy.id})!`);
+          }
+          tx.update(orderRef, {
+            acceptedBy: {
+              id: state.currentStaff.id,
+              name: state.currentStaff.name,
+              role: state.currentStaff.role || "Staff",
+            },
+            status: "Accepted",
+          });
+        });
+        showToast("Table accepted & sent to Kitchen Chef!");
+      } catch (err) {
+        showToast(err.message || "Could not accept order");
+      }
+    }
+
+    async function chefUpdateOrderStatus(orderId, newStatus) {
+      if (!state.currentStaff || !isKitchenChef()) return;
+      const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      try {
+        await db.collection("orders").doc(orderId).update({
+          status: newStatus,
+          preparedBy: {
+            id: state.currentStaff.id,
+            name: state.currentStaff.name,
+            role: state.currentStaff.role || "Kitchen Chef",
+          },
+          kitchenUpdatedAt: nowStr,
+        });
+        showToast(`Order marked "${newStatus}"`);
+      } catch (err) {
+        showToast("Failed to update kitchen status");
+      }
+    }
+
+    async function setOrderStatus(orderId, newStatus) {
+      if (!state.currentStaff) return;
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order || !order.acceptedBy || order.acceptedBy.id !== state.currentStaff.id) {
+        showToast("Only the staff member who accepted this table can complete it.");
+        return;
+      }
+      try {
+        await db.collection("orders").doc(orderId).update({ status: newStatus });
+        showToast(`Order marked as "${newStatus}"`);
+      } catch (err) {
+        showToast("Failed to update order");
+      }
+    }
+
+    async function updateResStatus(resId, status) {
+      try {
+        await db.collection("reservations").doc(resId).update({ status });
+        showToast(`Reservation ${resId} marked ${status}`);
+      } catch (err) {
+        showToast("Failed to update reservation");
+      }
+    }
+
+    function renderStaffDashboard() {
+      if (!state.currentStaff) return;
+      const chefMode = isKitchenChef();
+
+      document.getElementById("staff-header-identity").textContent =
+        `${state.currentStaff.name} (${state.currentStaff.id}) · ${state.currentStaff.role || "Staff"}`;
+
+      const resTabBtn = document.getElementById("staff-res-tab-btn");
+      if (resTabBtn) resTabBtn.classList.toggle("hidden", chefMode);
+      if (chefMode && state.activeTab !== "orders") switchStaffTab("orders");
+
+      if (chefMode) {
+        document.getElementById("staff-kpi-1-label").textContent = "New For Kitchen";
+        document.getElementById("staff-kpi-2-label").textContent = "Preparing Now";
+        document.getElementById("staff-kpi-3-label").textContent = "Preparing Complete";
+        document.getElementById("staff-kpi-4-label").textContent = "Completed Today";
+        document.getElementById("staff-orders-tab-label").textContent = "Kitchen Order Queue";
+        document.getElementById("staff-orders-heading").textContent = "Kitchen Chef Queue";
+
+        const incomingKitchen = state.orders.filter((o) => o.acceptedBy && o.status === "Accepted").length;
+        const preparingNow = state.orders.filter((o) => o.status === "Preparing").length;
+        const readyToServe = state.orders.filter((o) => o.status === "Preparing Complete").length;
+        const completedCount = state.orders.filter((o) => o.status === "Completed").length;
+
+        document.getElementById("staff-kpi-new").textContent = incomingKitchen;
+        document.getElementById("staff-kpi-mine").textContent = preparingNow;
+        document.getElementById("staff-kpi-preparing").textContent = readyToServe;
+        document.getElementById("staff-kpi-res").textContent = completedCount;
+        document.getElementById("staff-tab-orders-count").textContent = incomingKitchen + preparingNow;
+      } else {
+        document.getElementById("staff-kpi-1-label").textContent = "New Unassigned Tables";
+        document.getElementById("staff-kpi-2-label").textContent = "My Accepted Tables";
+        document.getElementById("staff-kpi-3-label").textContent = "Preparing / Ready";
+        document.getElementById("staff-kpi-4-label").textContent = "Pending Reservations";
+        document.getElementById("staff-orders-tab-label").textContent = "Live Table Orders";
+        document.getElementById("staff-orders-heading").textContent = "Live Table Orders";
+
+        const unassignedCount = state.orders.filter((o) => !o.acceptedBy && o.status !== "Completed").length;
+        const myActiveCount = state.orders.filter((o) => o.acceptedBy && o.acceptedBy.id === state.currentStaff.id && o.status !== "Completed").length;
+        const preparingOrReadyCount = state.orders.filter((o) => o.acceptedBy && o.acceptedBy.id === state.currentStaff.id && (o.status === "Preparing" || o.status === "Preparing Complete")).length;
+        const pendingResCount = state.reservations.filter((r) => r.status === "Pending").length;
+
+        document.getElementById("staff-kpi-new").textContent = unassignedCount;
+        document.getElementById("staff-kpi-mine").textContent = myActiveCount;
+        document.getElementById("staff-kpi-preparing").textContent = preparingOrReadyCount;
+        document.getElementById("staff-kpi-res").textContent = pendingResCount;
+        document.getElementById("staff-tab-orders-count").textContent = state.orders.filter((o) => o.status !== "Completed").length;
+        document.getElementById("staff-tab-res-count").textContent = pendingResCount;
+      }
+
+      renderKitchenAlertsForStaff();
+      renderOrdersList();
+      renderReservationsList();
+    }
+
+    function renderKitchenAlertsForStaff() {
+      const container = document.getElementById("staff-kitchen-alerts");
+      if (!container || isKitchenChef()) {
+        if (container) container.classList.add("hidden");
+        return;
+      }
+
+      const updates = state.orders.filter(
+        (o) => o.acceptedBy && o.acceptedBy.id === state.currentStaff.id && (o.status === "Preparing" || o.status === "Preparing Complete")
+      );
+
+      if (updates.length === 0) {
+        container.classList.add("hidden");
+        container.innerHTML = "";
+        return;
+      }
+
+      container.classList.remove("hidden");
+      container.innerHTML = updates.map((o) => {
+        const chefName = o.preparedBy ? o.preparedBy.name : "Kitchen Chef";
+        const isReady = o.status === "Preparing Complete";
+        return `
+          <div class="rounded-2xl px-4 py-3 ${isReady ? "bg-teal-600" : "bg-amber-500"} text-white shadow-md flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+            <div class="flex items-center gap-2.5">
+              <i class="fa-solid ${isReady ? "fa-bell-concierge animate-bounce" : "fa-fire-burner"} text-lg"></i>
+              <span><strong>${escapeHtml(chefName)}</strong> updated <strong>${escapeHtml(o.tableLabel)}</strong> (${escapeHtml(o.id)}) to <strong>${escapeHtml(o.status)}</strong>.</span>
+            </div>
+            <span class="text-[11px] bg-white/20 px-2.5 py-0.5 rounded-full">${escapeHtml(o.kitchenUpdatedAt || "Just now")}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderOrdersList() {
+      const container = document.getElementById("staff-orders-list");
+      const chefMode = isKitchenChef();
+      const visibleOrders = chefMode ? state.orders.filter((o) => Boolean(o.acceptedBy)) : state.orders;
+
+      if (visibleOrders.length === 0) {
+        container.innerHTML = '<div class="md:col-span-2 bg-white rounded-2xl p-10 text-center text-slate-400 border border-slate-200">No orders in queue right now.</div>';
+        return;
+      }
+
+      const statusBadges = {
+        New: "bg-red-100 text-red-700",
+        Accepted: "bg-indigo-100 text-indigo-800",
+        Preparing: "bg-amber-100 text-amber-800",
+        "Preparing Complete": "bg-teal-100 text-teal-800",
+        Completed: "bg-emerald-100 text-emerald-700",
+      };
+
+      container.innerHTML = visibleOrders.map((o) => {
+        const isAccepted = Boolean(o.acceptedBy);
+        const isMine = !chefMode && isAccepted && o.acceptedBy.id === state.currentStaff.id;
+        const isOtherStaff = !chefMode && isAccepted && !isMine;
+        const chefName = o.preparedBy ? o.preparedBy.name : "Kitchen Chef";
+
+        let actionsHtml = "";
+        if (chefMode) {
+          if (o.status === "Accepted") {
+            actionsHtml = `<button type="button" onclick="chefUpdateOrderStatus('${escapeHtml(o.id)}', 'Preparing')" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold"><i class="fa-solid fa-fire-burner mr-1.5"></i> Mark Preparing</button>`;
+          } else if (o.status === "Preparing") {
+            actionsHtml = `<button type="button" onclick="chefUpdateOrderStatus('${escapeHtml(o.id)}', 'Preparing Complete')" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold"><i class="fa-solid fa-check-circle mr-1.5"></i> Preparing Complete</button>`;
+          } else if (o.status === "Preparing Complete") {
+            actionsHtml = `<div class="text-center py-2.5 px-3 rounded-xl bg-teal-100 text-teal-800 text-xs font-bold">Notified ${escapeHtml(o.acceptedBy.name)} to Serve</div>`;
+          } else {
+            actionsHtml = `<div class="text-center py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold">Served &amp; Completed</div>`;
+          }
+        } else if (!isAccepted && o.status !== "Completed") {
+          actionsHtml = `<button type="button" onclick="acceptOrder('${escapeHtml(o.id)}')" class="w-full py-2.5 px-4 rounded-xl bg-espresso hover:bg-terracotta text-cream text-xs sm:text-sm font-bold"><i class="fa-solid fa-hand-pointer mr-1.5"></i> Accept &amp; Confirm ${escapeHtml(o.tableCode || "Table")}</button>`;
+        } else if (isOtherStaff) {
+          actionsHtml = `<button type="button" disabled class="w-full py-2.5 px-4 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed"><i class="fa-solid fa-lock mr-1"></i> Accepted by ${escapeHtml(o.acceptedBy.name)} (${escapeHtml(o.acceptedBy.id)})</button>`;
+        } else if (isMine) {
+          if (o.status === "Preparing Complete") {
+            actionsHtml = `<button type="button" onclick="setOrderStatus('${escapeHtml(o.id)}', 'Completed')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold"><i class="fa-solid fa-utensils mr-1.5"></i> Pick Up &amp; Mark Served</button>`;
+          } else if (o.status === "Completed") {
+            actionsHtml = `<div class="text-center py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold">Order Completed</div>`;
+          } else {
+            actionsHtml = `<div class="text-center py-2.5 px-3 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-bold">In Kitchen (${escapeHtml(o.status)})</div>`;
+          }
+        }
+
+        return `
+          <div class="bg-white rounded-2xl p-5 border ${isMine || (chefMode && o.status === "Accepted") ? "border-terracotta ring-2 ring-terracotta/20" : "border-slate-200"} shadow-sm flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="px-3 py-1 rounded-lg bg-espresso text-goldAccent font-serif font-bold text-sm"><i class="fa-solid fa-chair mr-1.5"></i>${escapeHtml(o.tableLabel)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusBadges[o.status] || "bg-slate-200 text-slate-700"}">${escapeHtml(o.status)}</span>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span class="font-mono font-bold text-slate-700">${escapeHtml(o.id)}</span>
+                <span>${escapeHtml(o.createdAt)} · Guest: <strong>${escapeHtml(o.guestName)}</strong></span>
+              </div>
+              ${isAccepted ? `<p class="text-xs text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">Staff: <strong>${escapeHtml(o.acceptedBy.name)}</strong>${o.preparedBy ? ` · Chef: <strong>${escapeHtml(chefName)}</strong>` : ""}</p>` : ""}
+              <div class="bg-cream/80 rounded-xl p-3 border border-espresso/10 space-y-1.5 text-sm">
+                ${(o.items || []).map((i) => `<div class="flex items-center justify-between"><span>${escapeHtml(i.name)} <strong class="text-terracotta">× ${i.qty}</strong></span><span class="font-semibold">₹${i.price * i.qty}</span></div>`).join("")}
+                <div class="border-t border-espresso/10 pt-2 mt-2 flex items-center justify-between font-bold text-espresso"><span>Total</span><span class="font-serif text-lg text-terracotta">₹${o.total}</span></div>
+              </div>
+              ${o.notes ? `<p class="text-xs text-amber-800 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">Note: ${escapeHtml(o.notes)}</p>` : ""}
+            </div>
+            <div class="pt-1">${actionsHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderReservationsList() {
+      const container = document.getElementById("staff-reservations-list");
+      if (state.reservations.length === 0) {
+        container.innerHTML = '<div class="md:col-span-2 bg-white rounded-2xl p-10 text-center text-slate-400 border border-slate-200">No table reservations yet.</div>';
+        return;
+      }
+
+      const badges = {
+        Pending: "bg-amber-100 text-amber-800",
+        Confirmed: "bg-emerald-100 text-emerald-800",
+        Seated: "bg-blue-100 text-blue-800",
+        Cancelled: "bg-red-100 text-red-700",
+      };
+
+      container.innerHTML = state.reservations.map((r) => `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><span class="font-bold text-espresso text-base">${escapeHtml(r.name)}</span><span class="font-mono text-xs text-slate-500 ml-1">(${escapeHtml(r.id)})</span></div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badges[r.status] || "bg-slate-200"}">${escapeHtml(r.status)}</span>
+          </div>
+          <div class="flex flex-wrap gap-3 text-xs text-slate-700">
+            <span><i class="fa-regular fa-calendar mr-1 text-slate-400"></i>${escapeHtml(r.date)}</span>
+            <span><i class="fa-regular fa-clock mr-1 text-slate-400"></i>${escapeHtml(r.time)}</span>
+            <span><i class="fa-solid fa-users mr-1 text-slate-400"></i>${escapeHtml(r.guests)} Guests</span>
+            <span><i class="fa-solid fa-chair mr-1 text-slate-400"></i>${escapeHtml(r.seating)}</span>
+          </div>
+          <div class="flex flex-wrap gap-3 text-xs font-bold">
+            <a href="tel:${escapeHtml(r.phone)}" class="text-terracotta hover:underline"><i class="fa-solid fa-phone mr-1"></i>${escapeHtml(r.phone)}</a>
+            ${r.email ? `<span class="text-slateRiver"><i class="fa-regular fa-envelope mr-1"></i>${escapeHtml(r.email)}</span>` : ""}
+          </div>
+          ${r.notes ? `<p class="text-xs text-slate-600 italic">"${escapeHtml(r.notes)}"</p>` : ""}
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 pt-1">
+            <button type="button" onclick="updateResStatus('${escapeHtml(r.id)}', 'Confirmed')" class="px-3 py-2.5 sm:py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold">Confirm</button>
+            <button type="button" onclick="updateResStatus('${escapeHtml(r.id)}', 'Seated')" class="px-3 py-2.5 sm:py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-bold">Mark Seated</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      startFirestoreListeners();
+
+      document.getElementById("staff-login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inputId = document.getElementById("staff-login-id").value.trim().toUpperCase();
+        const inputPwd = document.getElementById("staff-login-password").value.trim();
+        const matched = state.staffList.find((s) => s.id.toUpperCase() === inputId && s.password === inputPwd);
+
+        if (matched) {
+          state.currentStaff = matched;
+          try { localStorage.setItem(SESSION_KEYS.STAFF_SESSION, matched.id); } catch (err) {}
+          document.getElementById("staff-login-error").classList.add("hidden");
+          document.getElementById("view-staff-login").classList.add("hidden");
+          document.getElementById("view-staff-dashboard").classList.remove("hidden");
+          switchStaffTab("orders");
+          renderStaffDashboard();
+          showToast(`Welcome, ${matched.name} (${matched.role})!`);
+        } else {
+          document.getElementById("staff-login-error").classList.remove("hidden");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
