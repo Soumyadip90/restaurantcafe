@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABC Coffee House — Rooftop Coffee & QR Menu</title>
+
+  <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Firebase App & Firestore (Compat SDK v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Tailwind Custom Theme Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            espresso: '#2C1E1A',
+            espressoLight: '#3E2B25',
+            cream: '#FAF6F1',
+            parchment: '#F2EAE1',
+            terracotta: '#C87D4B',
+            terracottaDark: '#A86234',
+            goldAccent: '#D4A359',
+            slateRiver: '#3B4D5E',
+            slateRiverLight: '#50677D',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAF6F1;
+      color: #2C1E1A;
+    }
+
+    input, select, textarea {
+      font-size: 16px;
+    }
+    @media (min-width: 640px) {
+      input, select, textarea {
+        font-size: 0.875rem;
+      }
+    }
+
+    h1, h2, h3, .font-serif {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF6F1;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C87D4B;
+      border-radius: 9999px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-cream text-espresso antialiased selection:bg-terracotta/30 selection:text-espresso">
+
+  <!-- ========================================================================= -->
+  <!-- VIEW 1: CUSTOMER HOMEPAGE (NO CART OPTIONS, MENU MOVED TO menu.html)      -->
+  <!-- ========================================================================= -->
+  <div id="view-customer" class="min-h-screen flex flex-col">
+
+    <!-- Dynamic Admin Announcement Banner -->
+    <div id="cust-announcement-bar" class="hidden bg-terracotta text-white text-center py-2 px-4 text-xs sm:text-sm font-semibold">
+      <i class="fa-solid fa-bullhorn mr-2"></i><span id="cust-announcement-text"></span>
+    </div>
+
+    <!-- Sticky Navbar -->
+    <header class="sticky top-0 z-40 bg-cream/95 backdrop-blur-md border-b border-espresso/10 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16 sm:h-20">
+          <a href="#overview" class="flex items-center gap-3 group">
+            <div class="w-10 h-10 rounded-xl bg-espresso text-cream flex items-center justify-center shadow-md group-hover:bg-terracotta transition-colors">
+              <i class="fa-solid fa-mug-hot text-lg"></i>
+            </div>
+            <div>
+              <span class="font-serif font-bold text-lg sm:text-xl tracking-tight text-espresso block leading-none">ABC Coffee House</span>
+              <span class="text-[11px] uppercase tracking-widest text-terracotta font-semibold">Rooftop · Hooghly River View</span>
+            </div>
+          </a>
+
+          <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-espresso/80">
+            <a href="#overview" class="text-terracotta font-semibold transition-colors">Overview</a>
+            <a href="menu.html" class="hover:text-terracotta transition-colors">Menu</a>
+            <a href="#about" class="hover:text-terracotta transition-colors">About Us</a>
+            <a href="#reserve" class="hover:text-terracotta transition-colors">Reserve Table</a>
+          </nav>
+
+          <div class="flex items-center lg:hidden">
+            <button id="mobile-menu-btn" type="button" aria-label="Toggle Menu" class="p-2 rounded-xl border border-espresso/15 text-espresso hover:bg-parchment">
+              <i class="fa-solid fa-bars text-base" id="mobile-menu-icon"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mobile-menu" class="hidden lg:hidden bg-cream border-t border-espresso/10 px-4 pt-2 pb-4 space-y-1.5 shadow-lg">
+        <a href="#overview" class="mobile-nav-link block px-4 py-3 rounded-xl text-base font-medium hover:bg-parchment active:bg-parchment">Overview</a>
+        <a href="menu.html" class="mobile-nav-link block px-4 py-3 rounded-xl text-base font-medium hover:bg-parchment active:bg-parchment">Menu</a>
+        <a href="#about" class="mobile-nav-link block px-4 py-3 rounded-xl text-base font-medium hover:bg-parchment active:bg-parchment">About Us</a>
+        <a href="#reserve" class="mobile-nav-link block px-4 py-3 rounded-xl text-base font-medium hover:bg-parchment active:bg-parchment">Reserve Table</a>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="overview" class="relative overflow-hidden bg-espresso text-cream">
+      <div class="absolute inset-0 bg-gradient-to-br from-espresso via-espressoLight/95 to-slateRiver/90"></div>
+      <div class="absolute -top-24 -right-24 w-96 h-96 bg-terracotta/20 rounded-full blur-3xl"></div>
+      <div class="absolute -bottom-32 -left-24 w-96 h-96 bg-slateRiver/40 rounded-full blur-3xl"></div>
+
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-20 lg:py-24">
+        <div class="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-7 space-y-5 sm:space-y-6">
+            <div class="flex flex-wrap gap-2">
+              <span id="hero-status-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold backdrop-blur-sm border bg-emerald-500/20 border-emerald-400/40 text-emerald-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Open Now</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm font-medium backdrop-blur-sm">
+                <i class="fa-regular fa-clock text-goldAccent"></i>
+                <span id="hero-timing-text">Open Daily · 11:00 AM – 11:00 PM</span>
+              </span>
+            </div>
+
+            <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold leading-tight tracking-tight text-cream">
+              ABC Coffee House — <span class="text-goldAccent italic">Rooftop Coffee</span> & Hooghly Views
+            </h1>
+
+            <p class="text-sm sm:text-lg text-cream/80 max-w-2xl leading-relaxed">
+              Scenic rooftop cafe at ABC Rd, Kolkata, West Bengal. Savor handcrafted coffee, continental classics, live music, and breezy Hooghly River sunsets.
+            </p>
+
+            <div class="grid grid-cols-1 sm:flex sm:flex-wrap gap-3 pt-2">
+              <a href="menu.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white font-semibold text-sm sm:text-base shadow-lg shadow-terracotta/25 transition-all">
+                <i class="fa-solid fa-utensils"></i> Explore Menu
+              </a>
+              <a href="#reserve" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-cream text-espresso hover:bg-parchment font-semibold text-sm sm:text-base shadow-md transition-all">
+                <i class="fa-regular fa-calendar-check"></i> Reserve a Table
+              </a>
+              <a href="tel:1234567891" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-slateRiver hover:bg-slateRiverLight border border-white/15 text-cream font-semibold text-sm sm:text-base transition-all">
+                <i class="fa-solid fa-phone"></i> 1234567891
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="rounded-3xl bg-white/10 border border-white/15 p-5 sm:p-8 backdrop-blur-md shadow-2xl space-y-4 sm:space-y-5">
+              <div class="flex items-center justify-between border-b border-white/10 pb-4">
+                <div>
+                  <p id="hero-card-subtitle" class="text-xs uppercase tracking-widest text-goldAccent font-semibold">Kolkata</p>
+                  <h2 id="hero-card-title" class="font-serif text-xl sm:text-2xl font-semibold text-cream mt-1">Sunset by the River</h2>
+                </div>
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-terracotta/20 text-goldAccent flex items-center justify-center text-lg sm:text-xl shrink-0">
+                  <i class="fa-solid fa-water"></i>
+                </div>
+              </div>
+              <div id="hero-card-grid" class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 sm:gap-3 text-sm"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Highlights & Ambiance Strip -->
+    <section class="py-6 sm:py-8 bg-white border-b border-espresso/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 text-[11px] sm:text-xs font-semibold text-espresso/80">
+          <span class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-parchment border border-espresso/10"><i class="fa-solid fa-umbrella-beach text-terracotta mr-1.5"></i>Rooftop Seating</span>
+          <span class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-parchment border border-espresso/10"><i class="fa-solid fa-water text-slateRiver mr-1.5"></i>View of Hooghly / Ganges</span>
+          <span class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-parchment border border-espresso/10"><i class="fa-solid fa-music text-terracotta mr-1.5"></i>Live Music Evenings</span>
+          <span class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-parchment border border-espresso/10"><i class="fa-solid fa-mug-hot text-espresso mr-1.5"></i>Specialty Coffee</span>
+          <span class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-parchment border border-espresso/10"><i class="fa-solid fa-heart text-terracotta mr-1.5"></i>Polite & Welcoming Staff</span>
+          <span class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full bg-parchment border border-espresso/10"><i class="fa-solid fa-clock text-slateRiver mr-1.5"></i>Avg. Stay: 1–2 Hours</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Us Section -->
+    <section id="about" class="py-12 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+      <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+        <div class="lg:col-span-5">
+          <div class="relative rounded-3xl overflow-hidden bg-white border border-espresso/10 shadow-xl group">
+            <div class="relative h-60 sm:h-80 overflow-hidden bg-espresso">
+              <img
+                src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80"
+                alt="ABC Special Cold Coffee & Signature Cafe Treats"
+                onerror="this.onerror=null;this.src='https://placehold.co/800x600/2C1E1A/D4A359?text=ABC+Signature+Dish';"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-espresso/85 via-espresso/20 to-transparent"></div>
+              <span class="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-terracotta text-white text-xs font-bold shadow-md">
+                <i class="fa-solid fa-star text-[10px]"></i> House Signature
+              </span>
+              <div class="absolute bottom-4 left-4 right-4 text-cream">
+                <p class="text-[11px] uppercase tracking-widest text-goldAccent font-semibold">From Our Kitchen</p>
+                <h3 class="font-serif text-xl sm:text-2xl font-bold leading-snug">ABC Special Cold Coffee &amp; Cafe Classics</h3>
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-white">
+              <div>
+                <p class="text-xs text-espresso/65 leading-relaxed">
+                  Hand-blended signature espresso topped with velvety cream, paired with our bestselling crispy starters.
+                </p>
+              </div>
+              <a href="menu.html" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-espresso hover:bg-terracotta text-cream text-xs font-semibold transition-colors">
+                Full Menu <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5 sm:space-y-6">
+          <div class="space-y-2">
+            <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-terracotta">
+              <i class="fa-solid fa-feather-pointed"></i> About Us · Our Story
+            </span>
+            <h2 class="font-serif text-2xl sm:text-4xl font-bold text-espresso leading-tight">
+              The Journey of <span class="text-terracotta italic">ABC Coffee House</span>
+            </h2>
+          </div>
+
+          <div class="space-y-4 text-sm sm:text-base text-espresso/80 leading-relaxed">
+            <p>
+              Founded in <strong>2018</strong> along the breezy banks of the Hooghly in Kolkata, <strong>ABC Coffee House</strong> began with a simple vision: to bring back the warmth of timeless Bengali <em>adda</em> in a refined rooftop setting where great conversations meet freshly roasted coffee.
+            </p>
+            <p>
+              What started as a cozy riverside coffee nook has grown into one of the city's favorite rooftop dining destinations. Over the years, our chefs and baristas have carefully curated a multi-cuisine kitchen—blending signature cold coffees and artisanal brews with continental favorites like <em>Chicken Ala Kiev</em>, smoky tandoor kebabs, and stone-baked pizzas.
+            </p>
+            <p>
+              Whether you are stopping by for a quiet sunset espresso, celebrating an evening with live acoustic music, or gathering with friends over sizzling desserts, ABC Coffee House remains dedicated to warm hospitality and unforgettable flavors.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 sm:gap-4 pt-2">
+            <div class="rounded-2xl bg-white p-3 sm:p-4 border border-espresso/10 shadow-sm text-center">
+              <p class="font-serif text-xl sm:text-3xl font-bold text-terracotta">2018</p>
+              <p class="text-[10px] sm:text-xs font-semibold text-espresso/70 mt-1">Established in Kolkata</p>
+            </div>
+            <div class="rounded-2xl bg-white p-3 sm:p-4 border border-espresso/10 shadow-sm text-center">
+              <p class="font-serif text-xl sm:text-3xl font-bold text-espresso">20+</p>
+              <p class="text-[10px] sm:text-xs font-semibold text-espresso/70 mt-1">Signature Dishes</p>
+            </div>
+            <div class="rounded-2xl bg-white p-3 sm:p-4 border border-espresso/10 shadow-sm text-center">
+              <p class="font-serif text-xl sm:text-3xl font-bold text-slateRiver">100%</p>
+              <p class="text-[10px] sm:text-xs font-semibold text-espresso/70 mt-1">Freshly Brewed</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Table Reservation & Location Section -->
+    <section id="reserve" class="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+      <div class="grid lg:grid-cols-12 gap-8 lg:gap-10">
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-espresso/10 shadow-sm">
+          <span class="text-xs font-bold uppercase tracking-widest text-terracotta">Instant Booking</span>
+          <h2 class="font-serif text-3xl font-bold text-espresso mt-1 mb-2">Reserve a Table</h2>
+          <p class="text-sm text-espresso/70 mb-6">Your request goes straight to our Admin Desk. A confirmation email is sent once Admin approves it.</p>
+
+          <form id="cust-reservation-form" class="space-y-4">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label for="res-name" class="block text-xs font-bold uppercase tracking-wider text-espresso/70 mb-1.5">Full Name *</label>
+                <input id="res-name" type="text" required placeholder="Your name" class="w-full px-4 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+              </div>
+              <div>
+                <label for="res-phone" class="block text-xs font-bold uppercase tracking-wider text-espresso/70 mb-1.5">Phone Number *</label>
+                <input id="res-phone" type="tel" required placeholder="e.g., 1234567891" class="w-full px-4 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+              </div>
+            </div>
+
+            <div>
+              <label for="res-email" class="block text-xs font-bold uppercase tracking-wider text-espresso/70 mb-1.5">Email Address (For Confirmation After Admin Approval) *</label>
+              <input id="res-email" type="email" required placeholder="e.g., you@example.com" class="w-full px-4 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+            </div>
+
+            <div class="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label for="res-date" class="block text-xs font-bold uppercase tracking-wider text-espresso/70 mb-1.5">Date *</label>
+                <input id="res-date" type="date" required class="w-full px-4 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+              </div>
+              <div>
+                <label for="res-time" class="block text-xs font-bold uppercase tracking-wider text-espresso/70 mb-1.5">Time *</label>
+                <select id="res-time" required class="w-full px-4 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta"></select>
+                <p id="res-closed-notice" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 mt-1">
+                  ABC Coffee House is currently closed, so reservation timings are hidden. Please check back during open hours.
+                </p>
+              </div>
+              <div>
+                <label for="res-guests" class="block text-xs font-bold uppercase tracking-wider text-espresso/70 mb-1.5">Guests *</label>
+                <select id="res-guests" required class="w-full px-4 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta">
+                  <option value="1">1 Guest</option>
+                  <option value="2" selected>2 Guests</option>
+                  <option value="3">3 Guests</option>
+                  <option value="4">4 Guests</option>
+                  <option value="5-6">5–6 Guests</option>
+                  <option value="7+">7+ Guests</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label for="res-seating" class="block text-xs font-bold uppercase tracking-wider text-espresso/70 mb-1.5">Seating Area</label>
+                <select id="res-seating" class="w-full px-4 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta">
+                  <option value="Rooftop River View">Rooftop River View</option>
+                  <option value="Indoor AC">Indoor AC</option>
+                  <option value="Outdoor">Outdoor</option>
+                </select>
+              </div>
+              <div>
+                <label for="res-notes" class="block text-xs font-bold uppercase tracking-wider text-espresso/70 mb-1.5">Special Request (Optional)</label>
+                <input id="res-notes" type="text" placeholder="Birthday, river-edge table..." class="w-full px-4 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+              </div>
+            </div>
+
+            <button id="res-submit-btn" type="submit" class="w-full py-3.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white font-semibold text-sm sm:text-base transition-colors shadow-md">
+              Request Table Reservation
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-5 bg-espresso text-cream rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col justify-between space-y-6">
+          <div class="space-y-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-goldAccent">Visit ABC Coffee House</span>
+              <h3 class="font-serif text-2xl font-bold mt-1">Location & Hours</h3>
+            </div>
+
+            <div class="space-y-4 text-sm">
+              <div class="flex items-start gap-3">
+                <i class="fa-solid fa-location-dot text-terracotta mt-1"></i>
+                <div>
+                  <p class="font-semibold">Address</p>
+                  <p class="text-cream/75">ABC Rd, Kolkata, West Bengal</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-3">
+                <i class="fa-solid fa-phone text-terracotta mt-1"></i>
+                <div>
+                  <p class="font-semibold">Phone</p>
+                  <a href="tel:1234567891" class="text-goldAccent hover:underline font-semibold">1234567891</a>
+                </div>
+              </div>
+              <div class="flex items-start gap-3">
+                <i class="fa-regular fa-clock text-terracotta mt-1"></i>
+                <div>
+                  <p class="font-semibold">Shop Timings</p>
+                  <p id="contact-timing-text" class="text-cream/75">Open Daily · 11:00 AM – 11:00 PM</p>
+                  <p id="contact-status-text" class="text-xs font-bold mt-1 text-emerald-300"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-auto bg-espresso text-cream/75 border-t border-white/10 py-8 px-4 text-center text-xs">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="font-serif text-cream font-semibold text-sm">ABC Coffee House</p>
+        <p>ABC Rd, Kolkata, WB · 1234567891</p>
+        <p>© 2026 ABC Coffee House</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- VIEW 2: QR CODE SCANNED MENU VIEW (MOBILE-FIRST TABLE ORDERING)           -->
+  <!-- ========================================================================= -->
+  <div id="view-qr-menu" class="hidden min-h-screen bg-cream pb-28">
+    <div class="sticky top-0 z-40 shadow-md">
+      <header class="bg-espresso text-cream">
+        <div class="max-w-3xl mx-auto px-4 py-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="switchView('customer')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-cream/80 hover:text-goldAccent transition-colors py-1">
+              <i class="fa-solid fa-arrow-left"></i> Main Website
+            </button>
+            <span id="qr-view-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold"></span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-terracotta text-white flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-mug-hot"></i>
+              </div>
+              <div class="min-w-0">
+                <h1 class="font-serif text-base sm:text-lg font-bold leading-tight truncate">ABC Coffee House</h1>
+                <p id="qr-view-timings" class="text-[11px] text-cream/75 truncate">Open Daily · 11:00 AM – 11:00 PM</p>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0">
+              <span id="qr-table-badge" class="inline-block px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] sm:text-xs font-bold text-goldAccent max-w-[140px] sm:max-w-none truncate">
+                Table R1 • Rooftop
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="qr-announcement-bar" class="hidden bg-terracotta text-white text-center py-1.5 px-4 text-xs font-semibold">
+        <i class="fa-solid fa-bullhorn mr-1.5"></i><span id="qr-announcement-text"></span>
+      </div>
+
+      <div class="bg-cream/95 backdrop-blur-md border-b border-espresso/10 py-2.5">
+        <div class="max-w-3xl mx-auto px-4 space-y-2.5">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-espresso/40 text-xs"></i>
+              <input id="qr-search-input" type="text" placeholder="Search live menu..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-espresso/15 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" />
+            </div>
+            <div class="grid grid-cols-3 sm:inline-flex rounded-xl bg-white p-1 border border-espresso/15 shrink-0">
+              <button type="button" data-diet="all" class="qr-diet-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-espresso text-cream">All</button>
+              <button type="button" data-diet="veg" class="qr-diet-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-espresso/75">Veg</button>
+              <button type="button" data-diet="non-veg" class="qr-diet-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-espresso/75">Non-Veg</button>
+            </div>
+          </div>
+          <div id="qr-category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <main class="max-w-3xl mx-auto px-4 py-4 sm:py-5">
+      <div id="qr-menu-list" class="space-y-3"></div>
+      <div id="qr-menu-empty" class="hidden text-center py-12 bg-white rounded-2xl border border-espresso/10">
+        <p class="font-serif text-base font-bold text-espresso">No dishes found</p>
+      </div>
+    </main>
+
+    <div id="qr-bottom-cart" class="fixed bottom-0 inset-x-0 z-40 bg-espresso text-cream border-t border-white/10 p-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] shadow-2xl">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs text-cream/70"><span id="qr-cart-count" class="font-bold text-goldAccent">0</span> items selected</p>
+          <p class="font-serif text-lg sm:text-xl font-bold text-white" id="qr-cart-total">₹0</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openCartDrawer()" class="inline-flex items-center gap-2 px-4 sm:px-5 py-3 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-bold shadow-md transition-colors">
+            <i class="fa-solid fa-bell-concierge"></i> Review &amp; Place Order
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALS & DRAWERS -->
+  <div id="res-confirm-modal" class="fixed inset-0 z-50 hidden bg-espresso/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl text-center space-y-4">
+      <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-2xl mx-auto">
+        <i class="fa-regular fa-clock"></i>
+      </div>
+      <h3 class="font-serif text-2xl font-bold text-espresso">Request Received!</h3>
+      <p class="text-xs font-mono font-bold text-terracotta bg-terracotta/10 inline-block px-3 py-1 rounded-lg" id="modal-booking-id"></p>
+      <p class="text-sm text-espresso/75 leading-relaxed" id="modal-booking-details"></p>
+      <p id="modal-email-status" class="text-xs font-semibold rounded-xl px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200"></p>
+      <div class="pt-2">
+        <button type="button" onclick="closeResModal()" class="w-full py-3 px-5 rounded-xl bg-espresso hover:bg-terracotta text-cream text-sm font-semibold transition-colors">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="order-confirm-modal" class="fixed inset-0 z-50 hidden bg-espresso/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto">
+          <i class="fa-solid fa-check"></i>
+        </div>
+        <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-wider">
+          Order Placed — Sent to Kitchen
+        </span>
+        <h3 class="font-serif text-2xl font-bold text-espresso">Thank You for Your Order!</h3>
+        <p id="confirm-order-meta" class="text-xs font-mono text-espresso/65"></p>
+      </div>
+
+      <div class="bg-espresso text-cream rounded-2xl p-4 text-center">
+        <p class="text-[10px] uppercase tracking-widest text-goldAccent font-semibold">Table Number</p>
+        <p id="confirm-order-table" class="font-serif text-xl font-bold mt-0.5"></p>
+      </div>
+
+      <div class="bg-cream rounded-2xl p-4 border border-espresso/10 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-espresso/60 border-b border-espresso/10 pb-2">Ordered Menu Items</p>
+        <div id="confirm-order-items" class="space-y-2 text-sm"></div>
+        <div class="border-t border-espresso/10 pt-2.5 flex items-center justify-between font-bold text-espresso">
+          <span>Grand Total</span>
+          <span id="confirm-order-total" class="font-serif text-xl text-terracotta">₹0</span>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" onclick="closeOrderConfirmModal()" class="flex-1 py-3 rounded-xl bg-espresso hover:bg-terracotta text-cream font-semibold text-sm transition-colors">
+          Order More Items
+        </button>
+        <button type="button" onclick="closeOrderConfirmModal()" class="px-5 py-3 rounded-xl bg-parchment hover:bg-espresso/10 text-espresso font-semibold text-sm">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cart-overlay" class="fixed inset-0 z-50 hidden bg-espresso/60 backdrop-blur-sm">
+    <div class="absolute right-0 top-0 h-full w-full max-w-md bg-cream shadow-2xl flex flex-col">
+      <div class="p-5 border-b border-espresso/10 flex items-center justify-between bg-white">
+        <div>
+          <h3 class="font-serif text-xl font-bold text-espresso">Your Table Order</h3>
+          <p class="text-xs text-espresso/60">Confirm your table number & place order</p>
+        </div>
+        <button type="button" onclick="closeCartDrawer()" class="p-2 rounded-xl hover:bg-parchment"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+
+      <div class="p-5 border-t border-espresso/10 bg-white space-y-3.5">
+        <div class="space-y-2.5">
+          <div>
+            <label for="cart-table-select" class="block text-[11px] font-bold uppercase tracking-wider text-espresso/70 mb-1">Table Number *</label>
+            <select id="cart-table-select" class="w-full px-3 py-2 rounded-xl bg-cream border border-espresso/15 text-sm font-semibold text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta"></select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="cart-guest-name" type="text" placeholder="Your name (optional)" class="px-3 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm sm:text-xs focus:outline-none focus:ring-2 focus:ring-terracotta" />
+            <input id="cart-order-notes" type="text" placeholder="Special instructions..." class="px-3 py-2.5 rounded-xl bg-cream border border-espresso/15 text-sm sm:text-xs focus:outline-none focus:ring-2 focus:ring-terracotta" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-base font-bold text-espresso pt-1 border-t border-espresso/10">
+          <span>Grand Total</span>
+          <span id="cart-drawer-total" class="font-serif text-2xl text-terracotta">₹0</span>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" onclick="clearCart()" class="px-4 py-3 rounded-xl border border-espresso/15 text-xs font-semibold text-espresso/75 hover:bg-parchment">Clear</button>
+          <button id="place-order-btn" type="button" onclick="placeOrder()" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-terracotta hover:bg-terracottaDark text-white font-semibold text-sm shadow-md transition-colors">
+            <i class="fa-solid fa-bell-concierge"></i> Place Order
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden w-[calc(100%-2rem)] sm:w-auto max-w-md text-center px-5 py-3 rounded-xl bg-espresso text-cream text-xs sm:text-sm font-semibold shadow-2xl border border-white/10">
+    <span id="toast-message"></span>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDhL9vG0uwELhkjuQKC8WQmyjyIEOSj5qY",
+      authDomain: "bakerycake-22720.firebaseapp.com",
+      projectId: "bakerycake-22720",
+      storageBucket: "bakerycake-22720.firebasestorage.app",
+      messagingSenderId: "395559543767",
+      appId: "1:395559543767:web:f01f43e1bb1ca702cee192"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const DEFAULT_TABLES = {
+      R1: "Table R1 • Rooftop River View", R2: "Table R2 • Rooftop River View", R3: "Table R3 • Rooftop River View",
+      R4: "Table R4 • Rooftop River View", R5: "Table R5 • Rooftop River View", R6: "Table R6 • Rooftop River View",
+      R7: "Table R7 • Rooftop River View", R8: "Table R8 • Rooftop River View", R9: "Table R9 • Rooftop River View",
+      T1: "Table T1 • Indoor AC", T2: "Table T2 • Indoor AC", T3: "Table T3 • Indoor AC",
+      T4: "Table T4 • Indoor AC", T5: "Table T5 • Indoor AC", T6: "Table T6 • Indoor AC",
+    };
+
+    const CATEGORIES = ["All", "Popular", "Coffee & Beverages", "Starters & Kebabs", "Continental & Mains", "Pizzas & Sandwiches", "Desserts"];
+    const RESERVATION_SLOTS = ["12:00 PM", "01:30 PM", "03:00 PM", "04:30 PM", "06:00 PM", "07:30 PM", "09:00 PM", "10:00 PM"];
+    const DEFAULT_TIMINGS = { openTime: "11:00", closeTime: "23:00", openDays: "Open Daily", override: "auto", announcement: "", notifyEmail: "" };
+    const DEFAULT_MENU = [
+      { id: 1, name: "Cappuccino", category: "Coffee & Beverages", price: 140, veg: true, popular: true, available: true, desc: "Rich freshly brewed espresso topped with velvety steamed milk foam." },
+      { id: 2, name: "ABC Special Cold Coffee", category: "Coffee & Beverages", price: 180, veg: true, popular: true, available: true, desc: "Our signature thick, creamy cold coffee topped with ice cream & choco drizzle." },
+      { id: 3, name: "ABC Special Brownie Hazelnut Milk Shake", category: "Coffee & Beverages", price: 220, veg: true, popular: true, available: true, desc: "Decadent roasted hazelnut shake blended with fudgy chocolate brownie." },
+      { id: 4, name: "Fresh Lime Soda", category: "Coffee & Beverages", price: 110, veg: true, popular: true, available: true, desc: "Crisp sparkling fresh lime cooler served sweet, salted, or mixed." },
+      { id: 5, name: "Watermelon Mojito", category: "Coffee & Beverages", price: 150, veg: true, popular: false, available: true, desc: "Refreshing crushed watermelon, fresh mint leaves, lime, and chilled soda." },
+      { id: 6, name: "Classic Cold Coffee", category: "Coffee & Beverages", price: 150, veg: true, popular: false, available: true, desc: "Smooth, chilled espresso blended with creamy milk and light froth." },
+      { id: 7, name: "Chicken Ala Kiev", category: "Continental & Mains", price: 340, veg: false, popular: true, available: true, desc: "Golden crispy chicken breast stuffed with herbed garlic butter, served with sides." },
+      { id: 8, name: "Fish Finger", category: "Starters & Kebabs", price: 290, veg: false, popular: true, available: true, desc: "Crunchy crumb-fried Kolkata bhetki strips paired with homemade tartar sauce." },
+      { id: 9, name: "Junglee Kebab", category: "Starters & Kebabs", price: 330, veg: false, popular: true, available: true, desc: "Char-grilled smoky chicken kebabs marinated in bold rustic spices & herbs." },
+      { id: 10, name: "Konjee Crispy Chicken", category: "Starters & Kebabs", price: 310, veg: false, popular: false, available: true, desc: "Crispy shredded chicken tossed in sweet, tangy, and mildly spicy Asian glaze." },
+      { id: 11, name: "Golden Fried Prawns", category: "Starters & Kebabs", price: 360, veg: false, popular: false, available: true, desc: "Juicy jumbo prawns coated in light golden batter, served with sweet chili dip." },
+      { id: 12, name: "Tandoori Prawn", category: "Starters & Kebabs", price: 390, veg: false, popular: false, available: true, desc: "Succulent prawns marinated in spiced hung curd and roasted in the clay tandoor." },
+      { id: 13, name: "Cheese Chilly Toast", category: "Starters & Kebabs", price: 180, veg: true, popular: false, available: true, desc: "Crisp toasted bread topped with melted mozzarella, cheddar, and green chilies." },
+      { id: 14, name: "Chicken Stroganoff", category: "Continental & Mains", price: 360, veg: false, popular: false, available: true, desc: "Tender chicken strips simmered in creamy mushroom-herb sauce over herbed rice." },
+      { id: 15, name: "Teriyaki Chicken", category: "Continental & Mains", price: 350, veg: false, popular: false, available: true, desc: "Glazed pan-seared chicken finished with toasted sesame and savory teriyaki sauce." },
+      { id: 16, name: "Double Cheese Burst Veg Pizza", category: "Pizzas & Sandwiches", price: 330, veg: true, popular: false, available: true, desc: "Stone-baked crust loaded with molten cheese burst, bell peppers, olives, and corn." },
+      { id: 17, name: "Chicken Tikka Pizza", category: "Pizzas & Sandwiches", price: 360, veg: false, popular: false, available: true, desc: "Smoky tandoori chicken tikka chunks, red onions, and gooey mozzarella." },
+      { id: 18, name: "Chicken Sandwich", category: "Pizzas & Sandwiches", price: 210, veg: false, popular: false, available: true, desc: "Classic grilled sandwich filled with creamy spiced pulled chicken and crisp lettuce." },
+      { id: 19, name: "Chicken Cheese Sandwich", category: "Pizzas & Sandwiches", price: 240, veg: false, popular: false, available: true, desc: "Loaded grilled chicken sandwich oozing with melted cheddar and mozzarella." },
+      { id: 20, name: "Brownie Sizzler", category: "Desserts", price: 240, veg: true, popular: true, available: true, desc: "Warm walnut chocolate brownie on a sizzling platter with vanilla ice cream & hot fudge." },
+    ];
+    const DEFAULT_HERO_CARD = {
+      subtitle: "Kolkata",
+      title: "Sunset by the River",
+      items: [
+        { label: "Crowd Favorite", title: "ABC Special Cold Coffee", sub: "₹180 · Creamy Blend" },
+        { label: "Signature Main", title: "Chicken Ala Kiev", sub: "₹340 · Crispy & Rich" },
+        { label: "Budget Friendly", title: "₹200–400", sub: "Average per person" },
+        { label: "Ambiance", title: "Rooftop & Live Music", sub: "Indoor AC also available" },
+      ],
+    };
+
+    let TABLE_LABELS = { ...DEFAULT_TABLES };
+    let state = {
+      timings: { ...DEFAULT_TIMINGS },
+      menu: JSON.parse(JSON.stringify(DEFAULT_MENU)),
+      heroCard: JSON.parse(JSON.stringify(DEFAULT_HERO_CARD)),
+      cart: {},
+      activeView: "customer",
+      qrTableCode: "R1",
+      qrCategory: "All",
+      qrDiet: "all",
+      qrSearch: "",
+    };
+
+    function startFirestoreSync() {
+      db.collection("settings").doc("timings").onSnapshot((doc) => {
+        state.timings = doc.exists ? { ...DEFAULT_TIMINGS, ...doc.data() } : { ...DEFAULT_TIMINGS };
+        renderTimingsEverywhere();
+      });
+      db.collection("settings").doc("heroCard").onSnapshot((doc) => {
+        state.heroCard = doc.exists ? doc.data() : JSON.parse(JSON.stringify(DEFAULT_HERO_CARD));
+        renderHeroCard();
+      });
+      db.collection("settings").doc("menu").onSnapshot((doc) => {
+        state.menu = doc.exists && Array.isArray(doc.data().items) ? doc.data().items : JSON.parse(JSON.stringify(DEFAULT_MENU));
+        if (state.activeView === "qr-menu") renderQRMenuView();
+        renderCartDrawerItems();
+        updateCartSummaryUI();
+      });
+      db.collection("settings").doc("tables").onSnapshot((doc) => {
+        TABLE_LABELS = doc.exists && doc.data().map ? doc.data().map : { ...DEFAULT_TABLES };
+        populateCartTableSelect();
+        if (state.activeView === "qr-menu") renderQRMenuView();
+      });
+    }
+
+    function populateCartTableSelect() {
+      const select = document.getElementById("cart-table-select");
+      if (!select) return;
+      const codes = Object.keys(TABLE_LABELS || {});
+      if (codes.length === 0) return;
+      select.innerHTML = codes.map((code) => `<option value="${escapeHtml(code)}">${escapeHtml(TABLE_LABELS[code])}</option>`).join("");
+      if (state.qrTableCode && TABLE_LABELS[state.qrTableCode]) select.value = state.qrTableCode;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function formatTime12h(time24) {
+      if (!time24 || !time24.includes(":")) return time24 || "";
+      const [h, m] = time24.split(":").map(Number);
+      return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+    }
+
+    function isShopCurrentlyOpen() {
+      const t = state.timings || DEFAULT_TIMINGS;
+      if (t.override === "open") return true;
+      if (t.override === "closed") return false;
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      const [oH, oM] = (t.openTime || "11:00").split(":").map(Number);
+      const [cH, cM] = (t.closeTime || "23:00").split(":").map(Number);
+      const openTotal = oH * 60 + oM;
+      const closeTotal = cH * 60 + cM;
+      return closeTotal >= openTotal ? mins >= openTotal && mins < closeTotal : mins >= openTotal || mins < closeTotal;
+    }
+
+    function parseSlotToMinutes(slotLabel) {
+      const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec((slotLabel || "").trim());
+      if (!match) return null;
+      let hours = Number(match[1]);
+      const minutes = Number(match[2]);
+      const period = match[3].toUpperCase();
+      if (period === "PM" && hours !== 12) hours += 12;
+      if (period === "AM" && hours === 12) hours = 0;
+      return hours * 60 + minutes;
+    }
+
+    function getLocalDateISO(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function syncReservationSlots() {
+      const timeSelect = document.getElementById("res-time");
+      const closedNotice = document.getElementById("res-closed-notice");
+      const dateInput = document.getElementById("res-date");
+      const submitBtn = document.getElementById("res-submit-btn");
+      if (!timeSelect || !dateInput) return;
+
+      const isOpen = isShopCurrentlyOpen();
+      if (!isOpen) {
+        timeSelect.classList.add("hidden");
+        timeSelect.required = false;
+        timeSelect.innerHTML = "";
+        if (closedNotice) {
+          closedNotice.textContent = "ABC Coffee House is currently closed, so reservation timings are hidden. Please check back during open hours.";
+          closedNotice.classList.remove("hidden");
+        }
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add("opacity-60", "cursor-not-allowed");
+        }
+        return;
+      }
+
+      timeSelect.classList.remove("hidden");
+      timeSelect.required = true;
+      if (closedNotice) closedNotice.classList.add("hidden");
+
+      const todayISO = getLocalDateISO();
+      const isToday = (dateInput.value || todayISO) === todayISO;
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const previousValue = timeSelect.value;
+
+      let firstEnabledValue = "";
+      timeSelect.innerHTML = RESERVATION_SLOTS.map((slot) => {
+        const slotMinutes = parseSlotToMinutes(slot);
+        const isPastToday = isToday && slotMinutes !== null && slotMinutes <= nowMinutes;
+        const label = slot === "06:00 PM" ? "06:00 PM (Sunset)" : slot;
+        if (!isPastToday && !firstEnabledValue) firstEnabledValue = slot;
+        return `<option value="${escapeHtml(slot)}" ${isPastToday ? "disabled" : ""}>${escapeHtml(label)}${isPastToday ? " (Past)" : ""}</option>`;
+      }).join("");
+
+      const prevOption = Array.from(timeSelect.options).find((opt) => opt.value === previousValue && !opt.disabled);
+      if (prevOption) timeSelect.value = previousValue;
+      else if (firstEnabledValue) timeSelect.value = firstEnabledValue;
+
+      const hasAvailableSlot = Boolean(firstEnabledValue);
+      if (submitBtn) {
+        submitBtn.disabled = !hasAvailableSlot;
+        submitBtn.classList.toggle("opacity-60", !hasAvailableSlot);
+        submitBtn.classList.toggle("cursor-not-allowed", !hasAvailableSlot);
+      }
+      if (!hasAvailableSlot && closedNotice) {
+        closedNotice.textContent = "No reservation slots remain for today. Please select a future date.";
+        closedNotice.classList.remove("hidden");
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-message");
+      if (!el || !msgEl) return;
+      msgEl.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function dietBadgeHtml(isVeg) {
+      return isVeg
+        ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-sm border border-emerald-600 shrink-0"><span class="w-2 h-2 rounded-full bg-emerald-600"></span></span>'
+        : '<span class="inline-flex items-center justify-center w-4 h-4 rounded-sm border border-red-600 shrink-0"><span class="w-2 h-2 rounded-full bg-red-600"></span></span>';
+    }
+
+    function switchView(viewName) {
+      state.activeView = viewName;
+      document.getElementById("view-customer").classList.toggle("hidden", viewName !== "customer");
+      document.getElementById("view-qr-menu").classList.toggle("hidden", viewName !== "qr-menu");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (viewName === "customer") renderAllCustomerViews();
+      else renderQRMenuView();
+    }
+
+    function openQRMenuView(tableCode) {
+      const firstTable = Object.keys(TABLE_LABELS || {})[0] || "R1";
+      state.qrTableCode = tableCode || firstTable;
+      const cartSelect = document.getElementById("cart-table-select");
+      if (cartSelect && TABLE_LABELS[state.qrTableCode]) cartSelect.value = state.qrTableCode;
+      switchView("qr-menu");
+    }
+
+    function renderTimingsEverywhere() {
+      const t = state.timings || DEFAULT_TIMINGS;
+      const isOpen = isShopCurrentlyOpen();
+      const openFmt = formatTime12h(t.openTime);
+      const closeFmt = formatTime12h(t.closeTime);
+      const summary = `${t.openDays || "Open Daily"} · ${openFmt} – ${closeFmt}`;
+
+      const heroBadge = document.getElementById("hero-status-badge");
+      if (heroBadge) {
+        heroBadge.className = isOpen
+          ? "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold backdrop-blur-sm border bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
+          : "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold backdrop-blur-sm border bg-red-500/20 border-red-400/50 text-red-200";
+        heroBadge.innerHTML = isOpen
+          ? `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span><span>Open Now · Closes ${closeFmt}</span>`
+          : `<span class="w-2.5 h-2.5 rounded-full bg-red-400"></span><span>Closed Now · Opens ${openFmt}</span>`;
+      }
+      document.getElementById("hero-timing-text").textContent = summary;
+      document.getElementById("contact-timing-text").textContent = summary;
+      const contactStatusEl = document.getElementById("contact-status-text");
+      contactStatusEl.textContent = isOpen ? `● Open Now (Closes ${closeFmt})` : `● Closed Now (Opens ${openFmt})`;
+      contactStatusEl.className = isOpen ? "text-xs font-bold mt-1 text-emerald-300" : "text-xs font-bold mt-1 text-red-300";
+
+      const qrPill = document.getElementById("qr-view-status-pill");
+      if (qrPill) {
+        qrPill.className = isOpen
+          ? "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
+          : "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-500/20 text-red-200 border border-red-400/40";
+        qrPill.innerHTML = isOpen ? '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Open Now' : '<span class="w-2 h-2 rounded-full bg-red-400"></span> Closed Now';
+      }
+      document.getElementById("qr-view-timings").textContent = summary;
+
+      const hasAnn = Boolean(t.announcement && t.announcement.trim());
+      document.getElementById("cust-announcement-bar").classList.toggle("hidden", !hasAnn);
+      document.getElementById("cust-announcement-text").textContent = t.announcement || "";
+      document.getElementById("qr-announcement-bar").classList.toggle("hidden", !hasAnn);
+      document.getElementById("qr-announcement-text").textContent = t.announcement || "";
+
+      syncReservationSlots();
+    }
+
+    function renderHeroCard() {
+      const card = state.heroCard || DEFAULT_HERO_CARD;
+      document.getElementById("hero-card-subtitle").textContent = card.subtitle || "";
+      document.getElementById("hero-card-title").textContent = card.title || "";
+      document.getElementById("hero-card-grid").innerHTML = (card.items || []).map((box) => `
+        <div class="rounded-2xl bg-espresso/60 p-4 border border-white/10">
+          <p class="text-goldAccent font-semibold text-xs uppercase">${escapeHtml(box.label)}</p>
+          <p class="font-serif text-base font-semibold mt-1">${escapeHtml(box.title)}</p>
+          <p class="text-cream/70 text-xs mt-1">${escapeHtml(box.sub)}</p>
+        </div>
+      `).join("");
+    }
+
+    function getFilteredQRMenu() {
+      const q = (state.qrSearch || "").trim().toLowerCase();
+      return state.menu.filter((item) => {
+        const matchCat = state.qrCategory === "All" || (state.qrCategory === "Popular" && item.popular) || item.category === state.qrCategory;
+        const matchDiet = state.qrDiet === "all" || (state.qrDiet === "veg" && item.veg) || (state.qrDiet === "non-veg" && !item.veg);
+        const matchSearch = !q || item.name.toLowerCase().includes(q) || (item.desc && item.desc.toLowerCase().includes(q)) || item.category.toLowerCase().includes(q);
+        return matchCat && matchDiet && matchSearch;
+      });
+    }
+
+    function renderQRMenuView() {
+      renderTimingsEverywhere();
+      document.getElementById("qr-table-badge").textContent = TABLE_LABELS[state.qrTableCode] || `Table ${state.qrTableCode}`;
+      document.getElementById("qr-category-pills").innerHTML = CATEGORIES.map((cat) => `
+        <button type="button" onclick="setQRCategory('${escapeHtml(cat)}')" class="whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${state.qrCategory === cat ? "bg-terracotta text-white shadow-sm" : "bg-white text-espresso/75 border border-espresso/10"}">${escapeHtml(cat)}</button>
+      `).join("");
+
+      const items = getFilteredQRMenu();
+      const listEl = document.getElementById("qr-menu-list");
+      const emptyEl = document.getElementById("qr-menu-empty");
+      if (items.length === 0) { listEl.innerHTML = ""; emptyEl.classList.remove("hidden"); return; }
+      emptyEl.classList.add("hidden");
+      listEl.innerHTML = items.map((item) => {
+        const qty = state.cart[item.id] || 0;
+        const isOut = item.available === false;
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-espresso/10 shadow-sm flex items-center justify-between gap-4 ${isOut ? "opacity-60" : ""}">
+            <div class="space-y-1 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${dietBadgeHtml(item.veg)}
+                ${item.popular ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">★ Popular</span>' : ""}
+                ${isOut ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">Sold Out</span>' : ""}
+              </div>
+              <h3 class="font-serif text-base font-bold text-espresso">${escapeHtml(item.name)}</h3>
+              <p class="text-xs text-espresso/65 line-clamp-2">${escapeHtml(item.desc || "")}</p>
+              <p class="font-serif text-base font-bold text-terracotta pt-0.5">₹${item.price}</p>
+            </div>
+            <div class="shrink-0">
+              ${isOut ? '<span class="text-xs font-bold text-red-600">Out of Stock</span>'
+                : qty > 0 ? `<div class="inline-flex items-center gap-2 bg-espresso text-cream rounded-xl p-1"><button type="button" onclick="updateCartQty(${item.id}, -1)" class="w-7 h-7 rounded-lg hover:bg-white/15 font-bold">-</button><span class="min-w-[18px] text-center text-xs font-bold">${qty}</span><button type="button" onclick="updateCartQty(${item.id}, 1)" class="w-7 h-7 rounded-lg hover:bg-white/15 font-bold">+</button></div>`
+                : `<button type="button" onclick="updateCartQty(${item.id}, 1)" class="px-4 py-2 rounded-xl bg-espresso hover:bg-terracotta text-cream text-xs font-bold transition-colors">+ ADD</button>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+      updateCartSummaryUI();
+    }
+
+    function setQRCategory(cat) { state.qrCategory = cat; renderQRMenuView(); }
+    function updateCartQty(itemId, delta) {
+      const next = (state.cart[itemId] || 0) + delta;
+      if (next <= 0) delete state.cart[itemId]; else state.cart[itemId] = next;
+      updateCartSummaryUI();
+      if (state.activeView === "qr-menu") renderQRMenuView();
+      renderCartDrawerItems();
+    }
+    function getCartItemsArray() {
+      return Object.entries(state.cart).map(([idStr, qty]) => {
+        const item = state.menu.find((m) => m.id === Number(idStr));
+        return item && qty > 0 ? { ...item, qty } : null;
+      }).filter(Boolean);
+    }
+    function updateCartSummaryUI() {
+      const items = getCartItemsArray();
+      const count = items.reduce((s, i) => s + i.qty, 0);
+      const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+      document.getElementById("qr-cart-count").textContent = count;
+      document.getElementById("qr-cart-total").textContent = `₹${total}`;
+      document.getElementById("cart-drawer-total").textContent = `₹${total}`;
+    }
+    function renderCartDrawerItems() {
+      const container = document.getElementById("cart-items-container");
+      const items = getCartItemsArray();
+      if (items.length === 0) {
+        container.innerHTML = '<div class="text-center py-12 text-espresso/55 space-y-2"><i class="fa-solid fa-bell-concierge text-3xl text-espresso/25"></i><p class="font-serif text-base font-bold text-espresso">No items selected yet</p></div>';
+        return;
+      }
+      container.innerHTML = items.map((item) => `
+        <div class="bg-white rounded-2xl p-3.5 border border-espresso/10 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">${dietBadgeHtml(item.veg)}<p class="font-semibold text-sm text-espresso truncate">${escapeHtml(item.name)}</p></div>
+            <p class="text-xs text-espresso/60 mt-0.5">₹${item.price} × ${item.qty} = <strong class="text-espresso">₹${item.price * item.qty}</strong></p>
+          </div>
+          <div class="inline-flex items-center gap-1.5 bg-parchment rounded-xl p-1 shrink-0">
+            <button type="button" onclick="updateCartQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-white hover:bg-espresso hover:text-cream text-xs font-bold">-</button>
+            <span class="min-w-[18px] text-center text-xs font-bold">${item.qty}</span>
+            <button type="button" onclick="updateCartQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-white hover:bg-espresso hover:text-cream text-xs font-bold">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function openCartDrawer() {
+      const select = document.getElementById("cart-table-select");
+      if (select && state.qrTableCode && TABLE_LABELS[state.qrTableCode]) select.value = state.qrTableCode;
+      renderCartDrawerItems(); updateCartSummaryUI();
+      document.getElementById("cart-overlay").classList.remove("hidden");
+    }
+    function closeCartDrawer() { document.getElementById("cart-overlay").classList.add("hidden"); }
+    function clearCart() { state.cart = {}; updateCartSummaryUI(); renderCartDrawerItems(); if (state.activeView === "qr-menu") renderQRMenuView(); showToast("Order selection cleared"); }
+
+    async function placeOrder() {
+      const items = getCartItemsArray();
+      if (items.length === 0) return showToast("Please select at least one menu item.");
+      const btn = document.getElementById("place-order-btn");
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Placing Order...';
+
+      const tableCode = document.getElementById("cart-table-select").value || state.qrTableCode || "R1";
+      const tableLabel = TABLE_LABELS[tableCode] || `Table ${tableCode}`;
+      const guestName = document.getElementById("cart-guest-name").value.trim() || "Walk-in Guest";
+      const notes = document.getElementById("cart-order-notes").value.trim();
+      const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const orderId = "ORD-" + Math.floor(1000 + Math.random() * 9000);
+      const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      try {
+        const newOrder = {
+          id: orderId, tableCode, tableLabel, guestName, notes,
+          items: items.map((i) => ({ name: i.name, price: i.price, qty: i.qty })),
+          total, status: "New", acceptedBy: null, preparedBy: null,
+          createdAt: `Today, ${nowStr}`, createdAtMs: Date.now(),
+        };
+        await db.collection("orders").doc(orderId).set(newOrder);
+        state.cart = {};
+        document.getElementById("cart-guest-name").value = "";
+        document.getElementById("cart-order-notes").value = "";
+        updateCartSummaryUI(); closeCartDrawer();
+        if (state.activeView === "qr-menu") renderQRMenuView();
+
+        document.getElementById("confirm-order-meta").textContent = `${newOrder.id} · ${newOrder.createdAt}`;
+        document.getElementById("confirm-order-table").textContent = newOrder.tableLabel;
+        document.getElementById("confirm-order-total").textContent = `₹${newOrder.total}`;
+        document.getElementById("confirm-order-items").innerHTML = newOrder.items.map((i) => `<div class="flex items-center justify-between"><span>${escapeHtml(i.name)} <strong class="text-terracotta">× ${i.qty}</strong></span><span class="font-semibold">₹${i.price * i.qty}</span></div>`).join("");
+        document.getElementById("order-confirm-modal").classList.remove("hidden");
+        showToast(`Order ${orderId} placed for ${tableCode}!`);
+      } finally {
+        btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-bell-concierge"></i> Place Order';
+      }
+    }
+
+    function closeOrderConfirmModal() { document.getElementById("order-confirm-modal").classList.add("hidden"); }
+    function closeResModal() { document.getElementById("res-confirm-modal").classList.add("hidden"); }
+    function renderAllCustomerViews() { renderTimingsEverywhere(); renderHeroCard(); }
+
+    function bindEventListeners() {
+      const mobileBtn = document.getElementById("mobile-menu-btn");
+      const mobileMenu = document.getElementById("mobile-menu");
+      if (mobileBtn && mobileMenu) {
+        mobileBtn.addEventListener("click", () => mobileMenu.classList.toggle("hidden"));
+        document.querySelectorAll(".mobile-nav-link").forEach((l) => l.addEventListener("click", () => mobileMenu.classList.add("hidden")));
+      }
+      document.getElementById("qr-search-input").addEventListener("input", (e) => { state.qrSearch = e.target.value; renderQRMenuView(); });
+      document.querySelectorAll(".qr-diet-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.qrDiet = btn.dataset.diet;
+          document.querySelectorAll(".qr-diet-btn").forEach((b) => { b.className = b.dataset.diet === state.qrDiet ? "qr-diet-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-espresso text-cream" : "qr-diet-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-espresso/75"; });
+          renderQRMenuView();
+        });
+      });
+
+      const resDateInput = document.getElementById("res-date");
+      const today = getLocalDateISO();
+      resDateInput.value = today;
+      resDateInput.min = today;
+      resDateInput.addEventListener("change", syncReservationSlots);
+      syncReservationSlots();
+
+      document.getElementById("cust-reservation-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!isShopCurrentlyOpen()) {
+          syncReservationSlots();
+          return showToast("ABC Coffee House is currently closed.");
+        }
+        const name = document.getElementById("res-name").value.trim();
+        const phone = document.getElementById("res-phone").value.trim();
+        const email = document.getElementById("res-email").value.trim();
+        const date = document.getElementById("res-date").value;
+        const time = document.getElementById("res-time").value;
+        const guests = document.getElementById("res-guests").value;
+        const seating = document.getElementById("res-seating").value;
+        const notes = document.getElementById("res-notes").value.trim();
+        if (!time) {
+          syncReservationSlots();
+          return showToast("No reservation timing is available for the selected date.");
+        }
+
+        const submitBtn = document.getElementById("res-submit-btn");
+        submitBtn.disabled = true; submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Submitting Request...';
+
+        const bookingId = "ABC-" + Math.floor(1000 + Math.random() * 9000);
+        try {
+          await db.collection("reservations").doc(bookingId).set({
+            id: bookingId, name, phone, email, date, time, guests, seating, notes,
+            status: "Pending",
+            createdAt: new Date().toLocaleString([], { dateStyle: "short", timeStyle: "short" }),
+            createdAtMs: Date.now(),
+          });
+
+          document.getElementById("modal-booking-id").textContent = `Booking ID: ${bookingId}`;
+          document.getElementById("modal-booking-details").textContent = `${name}, your ${seating} table request for ${guests} guest(s) on ${date} at ${time} is pending Admin confirmation.`;
+          document.getElementById("modal-email-status").innerHTML = `<i class="fa-solid fa-clock mr-1.5"></i>Confirmation email will be sent to <strong>${escapeHtml(email)}</strong> once Admin confirms.`;
+          document.getElementById("res-confirm-modal").classList.remove("hidden");
+          e.target.reset();
+          resDateInput.value = getLocalDateISO();
+          syncReservationSlots();
+          showToast("Reservation request submitted!");
+        } finally {
+          submitBtn.disabled = false; submitBtn.innerHTML = "Request Table Reservation";
+        }
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      populateCartTableSelect();
+      bindEventListeners();
+      startFirestoreSync();
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("table")) state.qrTableCode = params.get("table");
+      if (params.get("view") === "qr-menu") openQRMenuView(state.qrTableCode); else switchView("customer");
+      setInterval(() => {
+        renderTimingsEverywhere();
+        syncReservationSlots();
+      }, 60000);
+    });
+  </script>
+</body>
+</html>
