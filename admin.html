@@ -448,11 +448,11 @@
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
     }
 
-    async function updateResStatus(resId, status) {
-      const res = state.reservations.find((r) => r.id === resId);
-      if (!res) return;
+    // async function updateResStatus(resId, status) {
+    //   const res = state.reservations.find((r) => r.id === resId);
+    //   if (!res) return;
 
-      await db.collection("reservations").doc(resId).update({ status });
+      // await db.collection("reservations").doc(resId).update({ status });
 
       if (status === "Confirmed") {
         try {
@@ -465,7 +465,7 @@
       } else {
         showToast(`Reservation ${resId} marked ${status}`);
       }
-    }
+    
 
     async function deleteReservation(resId) { await db.collection("reservations").doc(resId).delete(); showToast(`Reservation ${resId} deleted`); }
 
