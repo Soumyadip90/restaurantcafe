@@ -433,7 +433,7 @@
       const fd = new FormData();
       fd.append("_subject", `Reservation Confirmed (${res.id}) — ABC Coffee House`);
       fd.append("_template", "table");
-      fd.append("_captcha", "false");
+      // fd.append("_captcha", "false");
       fd.append("Status", "CONFIRMED");
       fd.append("Booking ID", res.id || "");
       fd.append("Name", res.name || "");
