@@ -452,7 +452,7 @@
     //   const res = state.reservations.find((r) => r.id === resId);
     //   if (!res) return;
 
-      // await db.collection("reservations").doc(resId).update({ status });
+      await db.collection("reservations").doc(resId).update({ status });
 
       if (status === "Confirmed") {
         try {
